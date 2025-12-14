@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mi Reto Fitness</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        .check-anim:checked + div {
+            background-color: #10B981;
+            border-color: #10B981;
+        }
+        .check-anim:checked + div i {
+            opacity: 1;
+        }
+        .water-bar, .weight-bar { transition: width 0.8s ease-in-out; }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-800 h-screen flex flex-col overflow-hidden">
+
+    <!-- Header -->
+    <header class="bg-gray-900 text-white p-4 shadow-md flex justify-between items-center z-10">
+        <div>
+            <h1 class="text-xl font-bold text-green-400"><i class="fas fa-dumbbell mr-2"></i>Mi Reto</h1>
+            <p class="text-xs text-gray-400">Disciplina & Ahorro</p>
+        </div>
+        <button onclick="resetData()" class="text-xs text-red-400 border border-red-400 px-2 py-1 rounded hover:bg-red-400 hover:text-white transition">Resetear</button>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 overflow-y-auto p-4 pb-24">
+        
+        <!-- SECCIÓN 1: HOY (DASHBOARD) -->
+        <div id="tab-hoy" class="tab-content active space-y-6">
+            
+            <div class="bg-white p-4 rounded-xl shadow-sm border-l-4 border-green-500">
+                <h2 class="text-2xl font-bold" id="current-date">Cargando...</h2>
+                <p class="text-gray-500" id="training-status">Verificando día...</p>
+            </div>
+
+            <div id="supplement-warning" class="hidden bg-yellow-50 p-3 rounded-lg border border-yellow-200 text-sm text-yellow-800">
+                <i class="fas fa-exclamation-triangle mr-1"></i> 
+                Recuerda: <b>Cafeína</b> + <b>L-Carnitina</b> 30 min antes de entrenar. <br>
+                <span class="font-bold text-red-600">¡NO TOMAR CAFEÍNA DESPUÉS DE LAS 4 PM!</span>
+            </div>
+
+            <div class="space-y-3">
+                <h3 class="font-semibold text-gray-700">Checklist Diario</h3>
+                
+                <label class="flex items-center bg-white p-4 rounded-lg shadow-sm cursor-pointer hover:bg-gray-50 transition">
+                    <input type="checkbox" id="check-workout" class="check-anim hidden" onchange="saveDailyProgress()">
+                    <div class="w-6 h-6 border-2 border-gray-300 rounded flex items-center justify-center mr-4 transition-colors">
+                        <i class="fas fa-check text-white opacity-0 text-xs"></i>
+                    </div>
+                    <div class="flex-1">
+                        <span class="font-bold block">Entrenamiento</span>
+                        <span class="text-xs text-gray-500">Lunes, Miércoles, Viernes</span>
+                    </div>
+                    <i class="fas fa-running text-gray-300 text-xl"></i>
+                </label>
+
+                <label class="flex items-center bg-white p-4 rounded-lg shadow-sm cursor-pointer hover:bg-gray-50 transition" id="supp-container">
+                    <input type="checkbox" id="check-supps" class="check-anim hidden" onchange="saveDailyProgress()">
+                    <div class="w-6 h-6 border-2 border-gray-300 rounded flex items-center justify-center mr-4 transition-colors">
+                        <i class="fas fa-check text-white opacity-0 text-xs"></i>
+                    </div>
+                    <div class="flex-1">
+                        <span class="font-bold block">Combo Energía</span>
+                        <span class="text-xs text-gray-500">Cafeína (200mg) + Carnitina (1200mg)</span>
+                    </div>
+                    <i class="fas fa-capsules text-gray-300 text-xl"></i>
+                </label>
+
+                <div class="bg-white p-4 rounded-lg shadow-sm relative overflow-hidden">
+                    <div id="water-progress-bg" class="absolute bottom-0 left-0 h-1 bg-blue-500 water-bar" style="width: 0%"></div>
+                    
+                    <div class="flex items-center justify-between relative z-10">
+                        <div class="flex items-center">
+                             <div class="w-10 h-10 rounded-full bg-blue-50 flex items-center justify-center text-blue-500 mr-3">
+                                <i class="fas fa-glass-water"></i>
+                             </div>
+                             <div>
+                                <span class="font-bold block text-gray-700">Agua (<span id="water-count">0</span> / 8)</span>
+                                <span class="text-xs text-gray-500">~250ml por vaso</span>
+                             </div>
+                        </div>
+                        <div class="flex gap-2">
+                             <button onclick="addWater(-1)" class="w-8 h-8 rounded-full border border-gray-300 text-gray-400 hover:bg-gray-100 flex items-center justify-center">
+                                <i class="fas fa-minus text-xs"></i>
+                            </button>
+                            <button onclick="addWater(1)" class="bg-blue-500 text-white w-10 h-10 rounded-full hover:bg-blue-600 transition flex items-center justify-center shadow-lg active:scale-95">
+                                <i class="fas fa-plus"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- SECCIÓN 2: RECETARIO (DIETA) -->
+        <div id="tab-dieta" class="tab-content space-y-6">
+            <h2 class="text-xl font-bold text-gray-800">Menú Económico</h2>
+            <p class="text-sm text-gray-500 mb-4">Alterna entre Opción A y B para no aburrirte y ahorrar.</p>
+
+            <div class="bg-white rounded-xl shadow-sm overflow-hidden">
+                <div class="bg-green-100 p-3 flex justify-between items-center">
+                    <h3 class="font-bold text-green-800"><i class="fas fa-coffee mr-2"></i>Desayuno</h3>
+                </div>
+                <div class="p-4 space-y-4">
+                    <div>
+                        <span class="badge bg-green-200 text-green-800 text-xs px-2 py-1 rounded font-bold">Opción A (Barata)</span>
+                        <p class="text-sm mt-1">1/2 taza avena en agua + Canela + 1 Fruta (Plátano/Manzana).</p>
+                    </div>
+                    <div class="border-t pt-3">
+                        <span class="badge bg-blue-200 text-blue-800 text-xs px-2 py-1 rounded font-bold">Opción B (Proteína)</span>
+                        <p class="text-sm mt-1">2 Huevos a la Mexicana + 2 Tortillas maíz + Café negro.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-xl shadow-sm overflow-hidden">
+                <div class="bg-orange-100 p-3 flex justify-between items-center">
+                    <h3 class="font-bold text-orange-800"><i class="fas fa-utensils mr-2"></i>Comida</h3>
+                </div>
+                <div class="p-4 space-y-4">
+                    <div>
+                        <span class="badge bg-green-200 text-green-800 text-xs px-2 py-1 rounded font-bold">Opción A (Legumbres)</span>
+                        <p class="text-sm mt-1">Plato de Lentejas o Frijoles con verduras + 1 Huevo duro (opcional) + 2 Tortillas.</p>
+                    </div>
+                    <div class="border-t pt-3">
+                        <span class="badge bg-blue-200 text-blue-800 text-xs px-2 py-1 rounded font-bold">Opción B (Pollo)</span>
+                        <p class="text-sm mt-1">100g Pollo deshebrado (Salpicón) + Mucha lechuga/verduras + 1 puño de Arroz.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-xl shadow-sm overflow-hidden">
+                <div class="bg-purple-100 p-3 flex justify-between items-center">
+                    <h3 class="font-bold text-purple-800"><i class="fas fa-moon mr-2"></i>Cena</h3>
+                </div>
+                <div class="p-4 space-y-4">
+                    <div>
+                        <span class="badge bg-green-200 text-green-800 text-xs px-2 py-1 rounded font-bold">Opción A (Ligera)</span>
+                        <p class="text-sm mt-1">1 Lata Atún en agua + Pico de gallo + 3 Galletas saladas o 1 Tostada.</p>
+                    </div>
+                    <div class="border-t pt-3">
+                        <span class="badge bg-blue-200 text-blue-800 text-xs px-2 py-1 rounded font-bold">Opción B (Vegetal)</span>
+                        <p class="text-sm mt-1">2 Nopales asados + 50g Queso Panela/Fresco + Salsa.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SECCIÓN 3: PROGRESO REORGANIZADO -->
+        <div id="tab-progreso" class="tab-content space-y-6">
+            <h2 class="text-xl font-bold text-gray-800">Mi Progreso</h2>
+            
+            <!-- 1. BLOQUE DE PESO -->
+            <div class="space-y-4">
+                
+                <!-- A. Registro de Peso (Hasta arriba) -->
+                <div class="bg-white p-4 rounded-xl shadow-sm border-l-4 border-green-500">
+                    <h3 class="font-bold text-gray-700 mb-3"><i class="fas fa-weight mr-2"></i>Registrar Peso</h3>
+                    <div class="flex gap-2 mb-2">
+                        <input type="number" id="weight-input" step="0.1" placeholder="Ej. 85.5" class="flex-1 p-2 border border-gray-300 rounded focus:ring-2 focus:ring-green-500 outline-none">
+                        <button onclick="addWeight()" class="bg-green-600 text-white px-4 py-2 rounded font-bold hover:bg-green-700">Guardar</button>
+                    </div>
+                </div>
+
+                <!-- B. Meta de Peso (Justo abajo del registro) -->
+                <div class="bg-white p-4 rounded-xl shadow-sm border-l-4 border-purple-500">
+                    <h3 class="font-bold text-gray-700 mb-2"><i class="fas fa-bullseye mr-2"></i>Mi Meta</h3>
+                    <div class="flex gap-2 items-center mb-4">
+                        <label class="text-sm text-gray-600">Quiero llegar a:</label>
+                        <input type="number" id="goal-weight" onchange="saveGoal()" placeholder="kg" class="w-24 p-1 border border-gray-300 rounded text-center font-bold text-purple-600 focus:outline-none focus:border-purple-500">
+                        <span class="text-sm text-gray-600">kg</span>
+                    </div>
+                    <!-- Barra de Progreso -->
+                    <div id="progress-container" class="hidden">
+                        <div class="flex justify-between text-xs text-gray-500 mb-1">
+                            <span id="prog-start-label">Inicio: 0kg</span>
+                            <span id="prog-current-label" class="font-bold text-purple-600">Actual: 0kg</span>
+                            <span id="prog-goal-label">Meta: 0kg</span>
+                        </div>
+                        <div class="w-full bg-gray-200 rounded-full h-4 overflow-hidden shadow-inner">
+                            <div id="weight-progress-bar" class="bg-purple-500 h-4 rounded-full weight-bar relative flex items-center justify-end pr-2" style="width: 0%"></div>
+                        </div>
+                        <p id="prog-text" class="text-center text-xs text-purple-600 font-bold mt-2">¡0% del camino recorrido!</p>
+                    </div>
+                    <p id="no-goal-msg" class="text-xs text-gray-400 italic mt-2">Ingresa tu meta arriba y registra tu peso actual para ver la barra.</p>
+                </div>
+
+                <!-- C. Gráfica e Historial de Peso (Abajo) -->
+                <div class="bg-white p-4 rounded-xl shadow-sm">
+                    <h3 class="font-bold text-gray-700 mb-3"><i class="fas fa-chart-area mr-2"></i>Tendencia de Peso</h3>
+                    <div class="w-full h-48 relative mb-4">
+                        <canvas id="weightChart"></canvas>
+                    </div>
+                    <div class="max-h-40 overflow-y-auto border-t pt-2">
+                        <ul id="weight-list" class="space-y-2 text-sm">
+                            <li class="text-gray-400 text-center py-4">No hay registros aún.</li>
+                        </ul>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- 2. BLOQUE DE MEDIDAS -->
+            <div class="space-y-4 mt-8">
+                <h2 class="text-lg font-bold text-blue-600 border-b pb-2">Control Corporal</h2>
+
+                <!-- A. Registro de Medidas (Hasta arriba del bloque) -->
+                <div class="bg-white p-4 rounded-xl shadow-sm border-t-4 border-blue-500">
+                    <h3 class="font-bold text-gray-700 mb-3"><i class="fas fa-ruler-combined mr-2"></i>Registrar Medidas (cm)</h3>
+                    
+                    <div class="grid grid-cols-2 gap-3 mb-4">
+                        <div>
+                            <label class="text-xs text-gray-500 font-bold ml-1">Cintura</label>
+                            <input type="number" id="measure-waist" placeholder="cm" class="w-full p-2 border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 outline-none">
+                        </div>
+                        <div>
+                            <label class="text-xs text-gray-500 font-bold ml-1">Pecho</label>
+                            <input type="number" id="measure-chest" placeholder="cm" class="w-full p-2 border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 outline-none">
+                        </div>
+                        <div>
+                            <label class="text-xs text-gray-500 font-bold ml-1">Brazo</label>
+                            <input type="number" id="measure-arm" placeholder="cm" class="w-full p-2 border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 outline-none">
+                        </div>
+                        <div>
+                            <label class="text-xs text-gray-500 font-bold ml-1">Pierna</label>
+                            <input type="number" id="measure-leg" placeholder="cm" class="w-full p-2 border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 outline-none">
+                        </div>
+                    </div>
+                    
+                    <button onclick="addMeasurements()" class="w-full bg-blue-600 text-white px-4 py-2 rounded font-bold hover:bg-blue-700 shadow-md shadow-blue-200">Guardar Medidas</button>
+                </div>
+
+                <!-- B. Gráfica e Historial de Medidas (Abajo) -->
+                <div class="bg-white p-4 rounded-xl shadow-sm">
+                    <h3 class="font-bold text-gray-700 mb-3"><i class="fas fa-chart-line mr-2"></i>Evolución de Medidas</h3>
+                    <!-- NUEVA GRÁFICA DE MEDIDAS -->
+                    <div class="w-full h-56 relative mb-4">
+                         <canvas id="measureChart"></canvas>
+                    </div>
+                    
+                    <h4 class="font-bold text-xs text-gray-400 uppercase tracking-wide mb-2 border-b pb-1">Historial</h4>
+                    <ul id="measure-list" class="space-y-3">
+                        <li class="text-gray-400 text-center py-2 text-xs">Sin registros de medidas.</li>
+                    </ul>
+                </div>
+            </div>
+
+        </div>
+
+    </main>
+
+    <!-- Bottom Navigation -->
+    <nav class="bg-white border-t border-gray-200 fixed bottom-0 w-full flex justify-around p-3 z-10 safe-area-pb">
+        <button onclick="switchTab('hoy')" class="nav-btn active flex flex-col items-center text-green-600">
+            <i class="fas fa-calendar-day text-xl mb-1"></i>
+            <span class="text-xs">Hoy</span>
+        </button>
+        <button onclick="switchTab('dieta')" class="nav-btn flex flex-col items-center text-gray-400 hover:text-green-500">
+            <i class="fas fa-utensils text-xl mb-1"></i>
+            <span class="text-xs">Dieta</span>
+        </button>
+        <button onclick="switchTab('progreso')" class="nav-btn flex flex-col items-center text-gray-400 hover:text-green-500">
+            <i class="fas fa-chart-line text-xl mb-1"></i>
+            <span class="text-xs">Peso</span>
+        </button>
+    </nav>
+
+    <script>
+        // --- LÓGICA DE LA APLICACIÓN ---
+
+        const days = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+        const months = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+        const trainingDays = [1, 3, 5]; 
+
+        // Variables globales para las gráficas
+        let weightChartInstance = null;
+        let measureChartInstance = null;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            initDate();
+            loadDailyProgress();
+            loadGoal(); 
+            loadWeightHistory();
+            loadMeasurements();
+        });
+
+        // 1. Manejo de Fechas y UI
+        function initDate() {
+            const now = new Date();
+            const dayName = days[now.getDay()];
+            const dayNum = now.getDate();
+            const monthName = months[now.getMonth()];
+            
+            document.getElementById('current-date').innerText = `${dayName}, ${dayNum} ${monthName}`;
+            
+            const isTrainingDay = trainingDays.includes(now.getDay());
+            const statusEl = document.getElementById('training-status');
+            const suppWarning = document.getElementById('supplement-warning');
+            const suppContainer = document.getElementById('supp-container');
+
+            if (isTrainingDay) {
+                statusEl.innerHTML = '<span class="text-green-600 font-bold">¡Hoy toca entrenar! 💪</span>';
+                suppWarning.classList.remove('hidden');
+                suppContainer.classList.remove('opacity-50');
+            } else {
+                statusEl.innerHTML = '<span class="text-blue-500">Día de descanso activo o caminata. 🚶</span>';
+                suppWarning.classList.add('hidden');
+                suppContainer.classList.add('opacity-75'); 
+            }
+        }
+
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.getElementById(`tab-${tabId}`).classList.add('active');
+            
+            document.querySelectorAll('.nav-btn').forEach(el => {
+                el.classList.remove('text-green-600');
+                el.classList.add('text-gray-400');
+            });
+            event.currentTarget.classList.remove('text-gray-400');
+            event.currentTarget.classList.add('text-green-600');
+            
+            // Renderizar gráficas al cambiar de pestaña
+            if(tabId === 'progreso') {
+                renderWeightChart();
+                renderMeasureChart();
+            }
+        }
+
+        // 2. Persistencia
+        let currentWaterCount = 0;
+
+        function saveDailyProgress() {
+            const todayKey = new Date().toISOString().split('T')[0];
+            const data = {
+                workout: document.getElementById('check-workout').checked,
+                supps: document.getElementById('check-supps').checked,
+                waterCount: currentWaterCount
+            };
+            localStorage.setItem(`progress_${todayKey}`, JSON.stringify(data));
+        }
+
+        function loadDailyProgress() {
+            const todayKey = new Date().toISOString().split('T')[0];
+            const saved = localStorage.getItem(`progress_${todayKey}`);
+            
+            if (saved) {
+                const data = JSON.parse(saved);
+                document.getElementById('check-workout').checked = data.workout || false;
+                document.getElementById('check-supps').checked = data.supps || false;
+                currentWaterCount = data.waterCount || 0;
+            } else {
+                document.querySelectorAll('input[type="checkbox"]').forEach(el => el.checked = false);
+                currentWaterCount = 0;
+            }
+            updateWaterUI();
+        }
+
+        function addWater(amount) {
+            currentWaterCount += amount;
+            if (currentWaterCount < 0) currentWaterCount = 0;
+            if (currentWaterCount > 15) currentWaterCount = 15;
+            updateWaterUI();
+            saveDailyProgress();
+        }
+
+        function updateWaterUI() {
+            document.getElementById('water-count').innerText = currentWaterCount;
+            const percent = Math.min((currentWaterCount / 8) * 100, 100);
+            document.getElementById('water-progress-bg').style.width = `${percent}%`;
+            
+            const bar = document.getElementById('water-progress-bg');
+            if(percent >= 100) {
+                bar.classList.remove('bg-blue-500');
+                bar.classList.add('bg-green-500');
+            } else {
+                bar.classList.add('bg-blue-500');
+                bar.classList.remove('bg-green-500');
+            }
+        }
+
+        // 3. Progreso, Meta
+        function saveGoal() {
+            const goal = document.getElementById('goal-weight').value;
+            localStorage.setItem('weightGoal', goal);
+            updateProgressUI(); 
+        }
+
+        function loadGoal() {
+            const goal = localStorage.getItem('weightGoal');
+            if (goal) {
+                document.getElementById('goal-weight').value = goal;
+            }
+        }
+
+        function updateProgressUI() {
+            const history = JSON.parse(localStorage.getItem('weightHistory') || '[]');
+            const goal = parseFloat(localStorage.getItem('weightGoal'));
+            const container = document.getElementById('progress-container');
+            const noGoalMsg = document.getElementById('no-goal-msg');
+
+            if (history.length === 0 || !goal) {
+                container.classList.add('hidden');
+                noGoalMsg.classList.remove('hidden');
+                return;
+            }
+
+            container.classList.remove('hidden');
+            noGoalMsg.classList.add('hidden');
+
+            const startWeight = history[history.length - 1].weight;
+            const currentWeight = history[0].weight;
+
+            let totalToLose = startWeight - goal;
+            let lostSoFar = startWeight - currentWeight;
+            let percent = 0;
+
+            if (totalToLose > 0) {
+                percent = (lostSoFar / totalToLose) * 100;
+            } else if (totalToLose < 0) {
+                totalToLose = Math.abs(totalToLose);
+                let gainedSoFar = currentWeight - startWeight;
+                percent = (gainedSoFar / totalToLose) * 100;
+            } else {
+                percent = 100; 
+            }
+
+            let displayPercent = Math.max(0, Math.min(100, percent));
+
+            document.getElementById('prog-start-label').innerText = `Inicio: ${startWeight}kg`;
+            document.getElementById('prog-current-label').innerText = `Hoy: ${currentWeight}kg`;
+            document.getElementById('prog-goal-label').innerText = `Meta: ${goal}kg`;
+            document.getElementById('prog-text').innerText = `${displayPercent.toFixed(1)}% logrado`;
+            
+            document.getElementById('weight-progress-bar').style.width = `${displayPercent}%`;
+            
+            const bar = document.getElementById('weight-progress-bar');
+            if (displayPercent >= 100) {
+                bar.classList.remove('bg-purple-500');
+                bar.classList.add('bg-green-500');
+                document.getElementById('prog-text').innerText = "¡Meta Alcanzada! 🎉";
+            } else {
+                bar.classList.add('bg-purple-500');
+                bar.classList.remove('bg-green-500');
+            }
+        }
+
+        // --- FUNCIONES DE GRÁFICA PESO (Chart.js) ---
+        function renderWeightChart() {
+            const ctx = document.getElementById('weightChart').getContext('2d');
+            const history = JSON.parse(localStorage.getItem('weightHistory') || '[]');
+
+            if (history.length === 0) {
+                if(weightChartInstance) weightChartInstance.destroy();
+                return;
+            }
+
+            const chartData = [...history].reverse();
+            const labels = chartData.map(item => item.date);
+            const dataPoints = chartData.map(item => item.weight);
+
+            if (weightChartInstance) {
+                weightChartInstance.destroy();
+            }
+
+            let gradient = ctx.createLinearGradient(0, 0, 0, 400);
+            gradient.addColorStop(0, 'rgba(147, 51, 234, 0.5)'); 
+            gradient.addColorStop(1, 'rgba(147, 51, 234, 0.0)'); 
+
+            weightChartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Peso (kg)',
+                        data: dataPoints,
+                        borderColor: '#9333EA', 
+                        backgroundColor: gradient,
+                        borderWidth: 2,
+                        pointBackgroundColor: '#fff',
+                        pointBorderColor: '#9333EA',
+                        pointRadius: 4,
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: { beginAtZero: false, grid: { color: '#f3f4f6' } },
+                        x: { grid: { display: false } }
+                    },
+                    plugins: { legend: { display: false } }
+                }
+            });
+        }
+
+        // --- FUNCIONES DE GRÁFICA MEDIDAS (Nuevo) ---
+        function renderMeasureChart() {
+            const ctx = document.getElementById('measureChart').getContext('2d');
+            const history = JSON.parse(localStorage.getItem('measureHistory') || '[]');
+
+            if (history.length === 0) {
+                if(measureChartInstance) measureChartInstance.destroy();
+                return;
+            }
+
+            // Datos ordenados cronológicamente (viejo -> nuevo)
+            const chartData = [...history].reverse();
+            const labels = chartData.map(item => item.date);
+            
+            // Función auxiliar para obtener datos limpiando los '-'
+            const getData = (key) => chartData.map(item => item[key] === '-' ? null : parseFloat(item[key]));
+
+            if (measureChartInstance) {
+                measureChartInstance.destroy();
+            }
+
+            measureChartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        { label: 'Cintura', data: getData('waist'), borderColor: '#EF4444', backgroundColor: '#EF4444', tension: 0.3, borderWidth: 2, pointRadius: 3 }, // Rojo
+                        { label: 'Pecho', data: getData('chest'), borderColor: '#3B82F6', backgroundColor: '#3B82F6', tension: 0.3, borderWidth: 2, pointRadius: 3 }, // Azul
+                        { label: 'Brazo', data: getData('arm'), borderColor: '#F59E0B', backgroundColor: '#F59E0B', tension: 0.3, borderWidth: 2, pointRadius: 3 }, // Amarillo
+                        { label: 'Pierna', data: getData('leg'), borderColor: '#10B981', backgroundColor: '#10B981', tension: 0.3, borderWidth: 2, pointRadius: 3 }  // Verde
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: { beginAtZero: false, grid: { color: '#f3f4f6' } },
+                        x: { grid: { display: false } }
+                    },
+                    plugins: {
+                        legend: { position: 'bottom', labels: { boxWidth: 10, usePointStyle: true } }
+                    }
+                }
+            });
+        }
+
+        // --- MEDIDAS ---
+        function addMeasurements() {
+            const waist = document.getElementById('measure-waist').value;
+            const chest = document.getElementById('measure-chest').value;
+            const arm = document.getElementById('measure-arm').value;
+            const leg = document.getElementById('measure-leg').value;
+
+            if (!waist && !chest && !arm && !leg) {
+                alert("Ingresa al menos una medida.");
+                return;
+            }
+
+            const entry = {
+                date: new Date().toLocaleDateString(),
+                waist: waist || '-',
+                chest: chest || '-',
+                arm: arm || '-',
+                leg: leg || '-'
+            };
+
+            let history = JSON.parse(localStorage.getItem('measureHistory') || '[]');
+            history.unshift(entry);
+            localStorage.setItem('measureHistory', JSON.stringify(history));
+            
+            document.getElementById('measure-waist').value = '';
+            document.getElementById('measure-chest').value = '';
+            document.getElementById('measure-arm').value = '';
+            document.getElementById('measure-leg').value = '';
+
+            loadMeasurements();
+        }
+
+        function loadMeasurements() {
+            const history = JSON.parse(localStorage.getItem('measureHistory') || '[]');
+            const listEl = document.getElementById('measure-list');
+            listEl.innerHTML = '';
+
+            // ACTUALIZAR GRÁFICA MEDIDAS
+            renderMeasureChart();
+
+            if (history.length === 0) {
+                listEl.innerHTML = '<li class="text-gray-400 text-center py-2 text-xs">Sin registros de medidas.</li>';
+                return;
+            }
+
+            history.forEach((item, index) => {
+                const li = document.createElement('li');
+                li.className = 'bg-gray-50 p-3 rounded-lg border border-gray-100 text-sm relative';
+                li.innerHTML = `
+                    <div class="flex justify-between items-center mb-2">
+                        <span class="font-bold text-gray-700 text-xs bg-gray-200 px-2 py-0.5 rounded">${item.date}</span>
+                        <button onclick="deleteMeasurement(${index})" class="text-red-300 hover:text-red-500 p-1"><i class="fas fa-trash-alt"></i></button>
+                    </div>
+                    <div class="grid grid-cols-4 gap-2 text-center">
+                        <div class="bg-white p-1 rounded border border-gray-100">
+                            <span class="text-[10px] text-gray-400 block">CINTURA</span>
+                            <b>${item.waist}</b>
+                        </div>
+                        <div class="bg-white p-1 rounded border border-gray-100">
+                            <span class="text-[10px] text-gray-400 block">PECHO</span>
+                            <b>${item.chest}</b>
+                        </div>
+                        <div class="bg-white p-1 rounded border border-gray-100">
+                            <span class="text-[10px] text-gray-400 block">BRAZO</span>
+                            <b>${item.arm}</b>
+                        </div>
+                        <div class="bg-white p-1 rounded border border-gray-100">
+                            <span class="text-[10px] text-gray-400 block">PIERNA</span>
+                            <b>${item.leg}</b>
+                        </div>
+                    </div>
+                `;
+                listEl.appendChild(li);
+            });
+        }
+
+        function deleteMeasurement(index) {
+            if(!confirm('¿Borrar?')) return;
+            let history = JSON.parse(localStorage.getItem('measureHistory') || '[]');
+            history.splice(index, 1);
+            localStorage.setItem('measureHistory', JSON.stringify(history));
+            loadMeasurements();
+        }
+
+        // 4. Peso
+        function addWeight() {
+            const input = document.getElementById('weight-input');
+            const weight = parseFloat(input.value);
+            
+            if (!weight || weight < 30 || weight > 300) {
+                alert("Peso inválido");
+                return;
+            }
+
+            const entry = {
+                date: new Date().toLocaleDateString(),
+                weight: weight
+            };
+
+            let history = JSON.parse(localStorage.getItem('weightHistory') || '[]');
+            history.unshift(entry); 
+            localStorage.setItem('weightHistory', JSON.stringify(history));
+            
+            input.value = '';
+            loadWeightHistory();
+        }
+
+        function loadWeightHistory() {
+            const history = JSON.parse(localStorage.getItem('weightHistory') || '[]');
+            const listEl = document.getElementById('weight-list');
+            listEl.innerHTML = '';
+
+            // ACTUALIZAR GRÁFICA Y BARRA
+            updateProgressUI();
+            renderWeightChart();
+
+            if (history.length === 0) {
+                listEl.innerHTML = '<li class="text-gray-400 text-center py-4">No hay registros aún.</li>';
+                return;
+            }
+
+            history.forEach((item, index) => {
+                const li = document.createElement('li');
+                li.className = 'flex justify-between items-center bg-gray-50 p-3 rounded border border-gray-100';
+                
+                let changeHtml = '';
+                if (index < history.length - 1) {
+                    const prev = history[index + 1].weight;
+                    const diff = (item.weight - prev).toFixed(1);
+                    const color = diff < 0 ? 'text-green-500' : (diff > 0 ? 'text-red-500' : 'text-gray-400');
+                    const icon = diff < 0 ? 'fa-arrow-down' : (diff > 0 ? 'fa-arrow-up' : 'fa-minus');
+                    changeHtml = `<span class="${color} text-xs font-bold"><i class="fas ${icon}"></i> ${Math.abs(diff)}kg</span>`;
+                }
+
+                li.innerHTML = `
+                    <span class="text-gray-600 font-medium">${item.date}</span>
+                    <div class="flex items-center gap-3">
+                        ${changeHtml}
+                        <span class="font-bold text-gray-800">${item.weight} kg</span>
+                        <button onclick="deleteWeight(${index})" class="text-red-300 hover:text-red-500"><i class="fas fa-trash-alt"></i></button>
+                    </div>
+                `;
+                listEl.appendChild(li);
+            });
+        }
+
+        function deleteWeight(index) {
+            if(!confirm('¿Borrar?')) return;
+            let history = JSON.parse(localStorage.getItem('weightHistory') || '[]');
+            history.splice(index, 1);
+            localStorage.setItem('weightHistory', JSON.stringify(history));
+            loadWeightHistory();
+        }
+
+        function resetData() {
+            if(confirm('¿Borrar TODO y empezar de cero?')) {
+                localStorage.clear();
+                location.reload();
+            }
+        }
+    </script>
+</body>
+</html>
